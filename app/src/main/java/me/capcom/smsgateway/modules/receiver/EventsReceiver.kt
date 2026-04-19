@@ -5,6 +5,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import me.capcom.smsgateway.modules.events.EventBus
 import me.capcom.smsgateway.modules.events.EventsReceiver
+import me.capcom.smsgateway.modules.incoming.db.IncomingMessageType
 import me.capcom.smsgateway.modules.receiver.events.MessagesExportRequestedEvent
 import org.koin.core.component.get
 import org.koin.core.component.inject
@@ -20,9 +21,10 @@ class EventsReceiver : EventsReceiver() {
                     Log.d("EventsReceiver", "Event: $event")
 
                     service.export(
-                        get(),
-                        event.since to event.until,
-                        true,
+                        context = get(),
+                        period = event.since to event.until,
+                        messageTypes = event.messageTypes ?: setOf(IncomingMessageType.SMS),
+                        triggerWebhooks = true,
                     )
                 }
             }

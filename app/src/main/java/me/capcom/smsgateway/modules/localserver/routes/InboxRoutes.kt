@@ -171,7 +171,12 @@ class InboxRoutes(
             }
 
             try {
-                receiverService.export(context, request.period, false)
+                receiverService.export(
+                    context,
+                    request.period,
+                    request.messageTypes ?: setOf(IncomingMessageType.SMS),
+                    false
+                )
                 call.respond(HttpStatusCode.Accepted)
             } catch (e: CancellationException) {
                 throw e

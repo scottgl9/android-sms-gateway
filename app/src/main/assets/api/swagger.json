@@ -801,6 +801,22 @@
             "description": "Until is the end of the time range to export.",
             "example": "2024-01-01T23:59:59Z",
             "type": "string"
+          },
+          "messageTypes": {
+            "description": "Message types to export. Defaults to [\"sms\"] when omitted.",
+            "example": [
+              "sms",
+              "mms"
+            ],
+            "items": {
+              "enum": [
+                "sms",
+                "mms"
+              ],
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
           }
         },
         "required": [
@@ -2595,7 +2611,7 @@
     },
     "/messages/inbox/export": {
       "post": {
-        "description": "Initiates process of inbox messages export via webhooks. For each message the `sms:received` webhook will be triggered. The webhooks will be triggered without specific order.",
+        "description": "Initiates process of inbox messages export via webhooks. By default only SMS is exported for backward compatibility. Set `messageTypes` to include `mms` to export MMS as well. Webhooks are triggered without specific order.",
         "requestBody": {
           "content": {
             "application/json": {

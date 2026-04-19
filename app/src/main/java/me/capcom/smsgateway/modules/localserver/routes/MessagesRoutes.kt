@@ -15,6 +15,7 @@ import me.capcom.smsgateway.domain.EntitySource
 import me.capcom.smsgateway.domain.MessageContent
 import me.capcom.smsgateway.domain.ProcessingState
 import me.capcom.smsgateway.helpers.DateTimeParser
+import me.capcom.smsgateway.modules.incoming.db.IncomingMessageType
 import me.capcom.smsgateway.modules.localserver.LocalServerSettings
 import me.capcom.smsgateway.modules.localserver.auth.AuthScopes
 import me.capcom.smsgateway.modules.localserver.auth.requireScope
@@ -302,7 +303,12 @@ class MessagesRoutes(
             if (!requireScope(AuthScopes.MessagesExport)) return@post
             val request = call.receive<PostMessagesInboxExportRequest>().validate()
             try {
-                receiverService.export(context, request.period, true)
+                receiverService.export(
+                    context = context,
+                    period = request.period,
+                    messageTypes = request.messageTypes ?: setOf(IncomingMessageType.SMS),
+                    triggerWebhooks = true,
+                )
                 call.respond(HttpStatusCode.Accepted)
             } catch (e: Exception) {
                 call.respond(
