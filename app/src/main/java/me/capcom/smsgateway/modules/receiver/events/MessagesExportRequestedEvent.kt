@@ -10,7 +10,8 @@ import java.util.Date
 class MessagesExportRequestedEvent(
     val since: Date,
     val until: Date,
-    val messageTypes: Set<IncomingMessageType>?,
+    val messageTypes: Set<IncomingMessageType>,
+    val triggerWebhooks: Boolean,
 ) : AppEvent(NAME) {
     data class Payload(
         @SerializedName("since")
@@ -19,6 +20,8 @@ class MessagesExportRequestedEvent(
         val until: Date,
         @SerializedName("messageTypes")
         val messageTypes: Set<IncomingMessageType>? = null,
+        @SerializedName("triggerWebhooks")
+        val triggerWebhooks: Boolean? = null,
     )
 
     companion object {
@@ -29,7 +32,8 @@ class MessagesExportRequestedEvent(
             return MessagesExportRequestedEvent(
                 since = obj.since,
                 until = obj.until,
-                messageTypes = obj.messageTypes,
+                messageTypes = obj.messageTypes ?: setOf(IncomingMessageType.SMS),
+                triggerWebhooks = obj.triggerWebhooks ?: true,
             )
         }
     }

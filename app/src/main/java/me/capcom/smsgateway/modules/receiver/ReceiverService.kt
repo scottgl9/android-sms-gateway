@@ -45,7 +45,7 @@ class ReceiverService : KoinComponent {
         context: Context,
         period: Pair<Date, Date>,
         messageTypes: Set<IncomingMessageType>,
-        triggerWebhooks: Boolean = true
+        triggerWebhooks: Boolean
     ) {
         logsService.insert(
             LogEntry.Priority.DEBUG,

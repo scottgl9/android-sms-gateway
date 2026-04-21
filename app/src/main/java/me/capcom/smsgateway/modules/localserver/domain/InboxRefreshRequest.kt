@@ -3,15 +3,16 @@ package me.capcom.smsgateway.modules.localserver.domain
 import me.capcom.smsgateway.modules.incoming.db.IncomingMessageType
 import java.util.Date
 
-data class PostMessagesInboxExportRequest(
+data class InboxRefreshRequest(
     val since: Date,
     val until: Date,
     val messageTypes: Set<IncomingMessageType>? = null,
+    val triggerWebhooks: Boolean? = null,
 ) {
     val period: Pair<Date, Date>
         get() = since to until
 
-    fun validate(): PostMessagesInboxExportRequest {
+    fun validate(): InboxRefreshRequest {
         if (since == null) {
             throw IllegalArgumentException("since is required")
         }
