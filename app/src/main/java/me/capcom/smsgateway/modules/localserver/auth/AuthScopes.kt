@@ -22,12 +22,13 @@ enum class AuthScopes(val value: String) {
 
     LogsRead("logs:read"),
 
-    TokensManage("tokens:manage");
+    TokensManage("tokens:manage"),
+    TokensRefresh("tokens:refresh");
 
     companion object {
         private val supportedValues: Set<String> = values().mapTo(HashSet()) { it.value }
         fun firstUnsupported(scopes: Iterable<String>): String? {
-            return scopes.firstOrNull { it !in supportedValues }
+            return scopes.firstOrNull { it !in supportedValues || it == TokensRefresh.value }
         }
     }
 }
