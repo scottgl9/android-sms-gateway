@@ -517,6 +517,45 @@
           "HealthStatusFail"
         ]
       },
+      "smsgateway.InboxRefreshRequest": {
+        "properties": {
+          "deviceId": {
+            "description": "DeviceID is the ID of the device to export messages for.",
+            "example": "PyDmBQZZXYmyxMwED8Fzy",
+            "maxLength": 21,
+            "type": "string"
+          },
+          "messageTypes": {
+            "description": "MessageTypes is the list of message types to export. By default, SMS messages are exported.",
+            "items": {
+              "$ref": "#/components/schemas/smsgateway.IncomingMessageType"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "since": {
+            "description": "Since is the start of the time range to export.",
+            "example": "2024-01-01T00:00:00Z",
+            "type": "string"
+          },
+          "triggerWebhooks": {
+            "description": "TriggerWebhooks indicates whether to trigger webhooks for the exported messages.",
+            "example": true,
+            "type": "boolean"
+          },
+          "until": {
+            "description": "Until is the end of the time range to export.",
+            "example": "2024-01-01T23:59:59Z",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "since",
+          "until"
+        ],
+        "type": "object"
+      },
       "smsgateway.IncomingMessage": {
         "properties": {
           "contentPreview": {
@@ -783,48 +822,6 @@
           "PriorityBypassThreshold",
           "PriorityMaximum"
         ]
-      },
-      "smsgateway.MessagesExportRequest": {
-        "properties": {
-          "deviceId": {
-            "description": "DeviceID is the ID of the device to export messages for.",
-            "example": "PyDmBQZZXYmyxMwED8Fzy",
-            "maxLength": 21,
-            "type": "string"
-          },
-          "since": {
-            "description": "Since is the start of the time range to export.",
-            "example": "2024-01-01T00:00:00Z",
-            "type": "string"
-          },
-          "until": {
-            "description": "Until is the end of the time range to export.",
-            "example": "2024-01-01T23:59:59Z",
-            "type": "string"
-          },
-          "messageTypes": {
-            "description": "Message types to export. Defaults to [\"sms\"] when omitted.",
-            "example": [
-              "sms",
-              "mms"
-            ],
-            "items": {
-              "enum": [
-                "sms",
-                "mms"
-              ],
-              "type": "string"
-            },
-            "type": "array",
-            "uniqueItems": true
-          }
-        },
-        "required": [
-          "deviceId",
-          "since",
-          "until"
-        ],
-        "type": "object"
       },
       "smsgateway.MessagesProcessingOrder": {
         "enum": [
@@ -2096,11 +2093,11 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/smsgateway.MessagesExportRequest"
+                "$ref": "#/components/schemas/smsgateway.InboxRefreshRequest"
               }
             }
           },
-          "description": "Export inbox request",
+          "description": "Refresh inbox request",
           "required": true
         },
         "responses": {
@@ -2352,7 +2349,15 @@
                 }
               }
             },
-            "description": "A list of messages"
+            "description": "A list of messages",
+            "headers": {
+              "X-Total-Count": {
+                "description": "Total number of items available",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -2607,88 +2612,6 @@
           "User",
           "Messages"
         ]
-      }
-    },
-    "/messages/inbox/export": {
-      "post": {
-        "description": "Initiates process of inbox messages export via webhooks. By default only SMS is exported for backward compatibility. Set `messageTypes` to include `mms` to export MMS as well. Webhooks are triggered without specific order.",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/smsgateway.MessagesExportRequest"
-              }
-            }
-          },
-          "description": "Export inbox request",
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Inbox export request accepted"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/smsgateway.ErrorResponse"
-                }
-              }
-            },
-            "description": "Invalid request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/smsgateway.ErrorResponse"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/smsgateway.ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/smsgateway.ErrorResponse"
-                }
-              }
-            },
-            "description": "Internal server error"
-          }
-        },
-        "security": [
-          {
-            "ApiAuth": []
-          },
-          {
-            "JWTAuth": []
-          }
-        ],
-        "summary": "Request inbox messages export",
-        "tags": [
-          "User",
-          "Messages"
-        ],
-        "x-codegen-request-body-name": "request"
       }
     },
     "/settings": {
