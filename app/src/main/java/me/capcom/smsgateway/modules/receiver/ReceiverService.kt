@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Build
 import android.provider.Telephony
 import android.util.Base64
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import me.capcom.smsgateway.helpers.SubscriptionsHelper
 import me.capcom.smsgateway.modules.incoming.IncomingMessagesService
 import me.capcom.smsgateway.modules.incoming.db.IncomingMessageType
@@ -41,12 +43,12 @@ class ReceiverService : KoinComponent {
         MessagesReceiver.unregister(context)
     }
 
-    fun export(
+    suspend fun export(
         context: Context,
         period: Pair<Date, Date>,
         messageTypes: Set<IncomingMessageType>,
         triggerWebhooks: Boolean
-    ) {
+    ) = withContext(Dispatchers.IO) {
         logsService.insert(
             LogEntry.Priority.DEBUG,
             MODULE_NAME,
