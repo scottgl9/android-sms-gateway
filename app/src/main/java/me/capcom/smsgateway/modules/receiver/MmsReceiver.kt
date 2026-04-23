@@ -90,6 +90,8 @@ class MmsReceiver : BroadcastReceiver(), KoinComponent {
         private val INSTANCE: MmsReceiver by lazy { MmsReceiver() }
 
         fun register(context: Context) {
+            unregister(context)
+
             val filter = IntentFilter().apply {
                 addAction(Telephony.Sms.Intents.WAP_PUSH_RECEIVED_ACTION)
                 addDataType("application/vnd.wap.mms-message")

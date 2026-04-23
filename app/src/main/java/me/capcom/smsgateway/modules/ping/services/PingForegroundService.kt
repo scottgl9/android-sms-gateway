@@ -49,7 +49,10 @@ class PingForegroundService : Service() {
     @Volatile
     private var stopRequested = false
 
-    private val workingThread = thread(start = false, priority = Thread.MIN_PRIORITY) {
+    @Volatile
+    private var workingThread: Thread? = null
+
+    private fun buildWorkingThread(): Thread = thread(start = false, priority = Thread.MIN_PRIORITY) {
         val interval = settings.intervalSeconds ?: return@thread
         while (!stopRequested) {
             try {
@@ -81,9 +84,12 @@ class PingForegroundService : Service() {
 
         startForeground(NotificationsService.NOTIFICATION_ID_PING_SERVICE, notification)
 
-        workingThread.start()
+        if (workingThread?.isAlive != true) {
+            stopRequested = false
+            workingThread = buildWorkingThread().also { it.start() }
+        }
 
-        return super.onStartCommand(intent, flags, startId)
+        return START_STICKY
     }
 
     override fun onBind(intent: Intent): IBinder {
@@ -93,10 +99,11 @@ class PingForegroundService : Service() {
     override fun onDestroy() {
         stopRequested = true
         scope.cancel()
-        workingThread.interrupt()
-        workingThread.join()
-        wifiLock.release()
-        wakeLock.release()
+        workingThread?.interrupt()
+        workingThread?.join()
+        workingThread = null
+        if (wifiLock.isHeld) wifiLock.release()
+        if (wakeLock.isHeld) wakeLock.release()
         stopForeground(true)
 
         super.onDestroy()

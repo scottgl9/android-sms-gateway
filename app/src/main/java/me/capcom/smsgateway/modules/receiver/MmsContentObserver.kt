@@ -20,6 +20,8 @@ class MmsContentObserver : KoinComponent {
     private var handlerThread: HandlerThread? = null
     private var observer: ContentObserver? = null
 
+    private val startupBackfillWindow = 5L
+
     fun start() {
         if (observer != null) {
             logsService.insert(
@@ -31,11 +33,13 @@ class MmsContentObserver : KoinComponent {
         }
 
         val currentMaxId = queryMaxMmsId()
+        val previousMark = storage.mmsLastProcessedID
+        val startupMark = maxOf(0L, currentMaxId - startupBackfillWindow)
 
-        // Initialize high-water mark to current max ID if not set
-        if (storage.mmsLastProcessedID == 0L) {
-            storage.mmsLastProcessedID = currentMaxId
-        }
+        // Always backfill a small recent window on startup instead of trusting
+        // the saved high-water mark completely. This recovers MMS that landed
+        // while the app/service was starting, restarting, or briefly down.
+        storage.mmsLastProcessedID = minOf(previousMark, startupMark)
 
         logsService.insert(
             LogEntry.Priority.DEBUG,
@@ -43,7 +47,10 @@ class MmsContentObserver : KoinComponent {
             "Starting MmsContentObserver",
             mapOf(
                 "storedHighWaterMark" to storage.mmsLastProcessedID,
+                "previousHighWaterMark" to previousMark,
+                "startupHighWaterMark" to startupMark,
                 "currentMaxMmsId" to currentMaxId,
+                "startupBackfillWindow" to startupBackfillWindow,
             )
         )
 
