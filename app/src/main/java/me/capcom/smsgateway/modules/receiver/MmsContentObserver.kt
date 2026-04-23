@@ -22,13 +22,30 @@ class MmsContentObserver : KoinComponent {
 
     fun start() {
         if (observer != null) {
+            logsService.insert(
+                LogEntry.Priority.DEBUG,
+                MODULE_NAME,
+                "MmsContentObserver already running"
+            )
             return
         }
 
+        val currentMaxId = queryMaxMmsId()
+
         // Initialize high-water mark to current max ID if not set
         if (storage.mmsLastProcessedID == 0L) {
-            storage.mmsLastProcessedID = queryMaxMmsId()
+            storage.mmsLastProcessedID = currentMaxId
         }
+
+        logsService.insert(
+            LogEntry.Priority.DEBUG,
+            MODULE_NAME,
+            "Starting MmsContentObserver",
+            mapOf(
+                "storedHighWaterMark" to storage.mmsLastProcessedID,
+                "currentMaxMmsId" to currentMaxId,
+            )
+        )
 
         val thread = HandlerThread("MmsContentObserver").apply { start() }
         handlerThread = thread
@@ -36,6 +53,12 @@ class MmsContentObserver : KoinComponent {
         val obs = object : ContentObserver(Handler(thread.looper)) {
             override fun onChange(selfChange: Boolean) {
                 super.onChange(selfChange)
+                logsService.insert(
+                    LogEntry.Priority.DEBUG,
+                    MODULE_NAME,
+                    "MmsContentObserver detected content change",
+                    mapOf("selfChange" to selfChange)
+                )
                 processNewMessages()
             }
         }
@@ -46,6 +69,8 @@ class MmsContentObserver : KoinComponent {
             true,
             obs
         )
+
+        processNewMessages()
     }
 
     fun stop() {
@@ -53,6 +78,11 @@ class MmsContentObserver : KoinComponent {
         observer = null
         handlerThread?.quitSafely()
         handlerThread = null
+        logsService.insert(
+            LogEntry.Priority.DEBUG,
+            MODULE_NAME,
+            "Stopped MmsContentObserver"
+        )
     }
 
     private fun queryMaxMmsId(): Long {
@@ -77,28 +107,76 @@ class MmsContentObserver : KoinComponent {
             "_id > ? AND m_type = 132 AND msg_box = 1",
             arrayOf(mark.toString()),
             "_id ASC"
-        ) ?: return
+        ) ?: run {
+            logsService.insert(
+                LogEntry.Priority.WARN,
+                MODULE_NAME,
+                "MmsContentObserver query returned null cursor",
+                mapOf("highWaterMark" to mark)
+            )
+            return
+        }
 
+        var processed = 0
         cursor.use { c ->
             while (c.moveToNext()) {
                 val mmsId = c.getLong(0)
                 try {
                     processMmsDownloaded(mmsId)
+                    processed++
                 } catch (e: Exception) {
                     logsService.insert(
                         LogEntry.Priority.ERROR,
                         MODULE_NAME,
                         "Failed processing downloaded MMS (id=$mmsId)",
-                        mapOf("mmsId" to mmsId)
+                        mapOf(
+                            "mmsId" to mmsId,
+                            "error" to e.stackTraceToString(),
+                        )
                     )
                 }
                 storage.mmsLastProcessedID = mmsId
             }
         }
+
+        logsService.insert(
+            LogEntry.Priority.DEBUG,
+            MODULE_NAME,
+            "MmsContentObserver scan complete",
+            mapOf(
+                "startingHighWaterMark" to mark,
+                "endingHighWaterMark" to storage.mmsLastProcessedID,
+                "processedCount" to processed,
+            )
+        )
     }
 
     private fun processMmsDownloaded(mmsId: Long) {
-        val message = MmsContentReader.read(context, mmsId) ?: return
+        val message = MmsContentReader.read(context, mmsId)
+        if (message == null) {
+            logsService.insert(
+                LogEntry.Priority.WARN,
+                MODULE_NAME,
+                "MmsContentReader returned null",
+                mapOf("mmsId" to mmsId)
+            )
+            return
+        }
+
+        logsService.insert(
+            LogEntry.Priority.DEBUG,
+            MODULE_NAME,
+            "Processing downloaded MMS",
+            mapOf(
+                "mmsId" to mmsId,
+                "sender" to message.sender,
+                "subject" to message.subject,
+                "hasBody" to !message.body.isNullOrBlank(),
+                "attachmentsCount" to message.attachments.size,
+                "date" to message.date,
+            )
+        )
+
         receiverSvc.process(
             context,
             InboxMessage.MMS(
