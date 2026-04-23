@@ -2088,7 +2088,7 @@
     },
     "/inbox/refresh": {
       "post": {
-        "description": "Refreshes inbox messages. Webhooks will not be triggered.",
+        "description": "Refreshes inbox messages. Webhooks are triggered when triggerWebhooks is true.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2150,16 +2150,6 @@
               }
             },
             "description": "Internal server error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/smsgateway.ErrorResponse"
-                }
-              }
-            },
-            "description": "Not implemented"
           }
         },
         "security": [
@@ -2897,30 +2887,6 @@
         ]
       },
       "post": {
-        "callbacks": {
-          "onEvent": {
-            "{$request.body#/url}": {
-              "post": {
-                "requestBody": {
-                  "content": {
-                    "application/json": {
-                      "schema": {
-                        "$ref": "#/components/schemas/WebHookEvent"
-                      }
-                    }
-                  },
-                  "description": "Event details.",
-                  "required": true
-                },
-                "responses": {
-                  "200": {
-                    "description": "The server should return this HTTP status code if the data was received successfully."
-                  }
-                }
-              }
-            }
-          }
-        },
         "description": "Registers webhook. If webhook with same ID already exists, it will be replaced",
         "requestBody": {
           "content": {
@@ -3017,6 +2983,7 @@
         ],
         "responses": {
           "204": {
+            "content": {},
             "description": "Successfully removed"
           },
           "401": {
@@ -3068,41 +3035,8 @@
   },
   "servers": [
     {
-      "description": "Local Server",
-      "url": "/"
-    },
-    {
-      "description": "Cloud Server",
-      "url": "https://api.sms-gate.app/3rdparty/v1"
+      "url": "http://localhost:3000/api"
     }
   ],
-  "tags": [
-    {
-      "name": "Auth"
-    },
-    {
-      "name": "Devices"
-    },
-    {
-      "name": "Logs"
-    },
-    {
-      "name": "Messages"
-    },
-    {
-      "name": "Settings"
-    },
-    {
-      "name": "System"
-    },
-    {
-      "name": "User"
-    },
-    {
-      "name": "Webhooks"
-    },
-    {
-      "name": "Inbox"
-    }
-  ]
+  "x-original-swagger-version": "2.0"
 }
